@@ -1,47 +1,89 @@
-// The menu and prices are repeated in apps-script/Code.gs, which re-checks every order.
+// The menus and prices are repeated in apps-script/Code.gs, which re-checks every order.
 // Change both files together.
-const PRICES = { 2: 22.95, 3: 25.95 };
 
-const COURSES = [
-  {
-    id: "starter",
-    title: "Starter",
-    skip: "No starter",
-    dishes: [
-      "Soup of the Day",
-      "Lentil Soup (Vegetarian)",
-      "Haggis & Black Pudding Bon Bons",
-      "Salt & Chilli Chicken",
-      "Garlic Chilli King Prawns with Garlic Bread Bruschetta",
-    ],
-  },
-  {
-    id: "main",
-    title: "Main Course",
-    dishes: [
-      "Beer Battered Haddock with Homemade Chips & Peas",
-      "Haggis, Neeps, Tatties with Pepper Cream Sauce",
-      "Chicken Enchiladas",
-      "Chefs Lasagne served with Fries & Salad",
-      "Pad Burger with Smoked Bacon & Cheese",
-      "Cajun Chicken Pasta",
-      "Vegetarian Stroganoff with Wild Rice",
-    ],
-  },
-  {
-    id: "dessert",
-    title: "Dessert",
-    skip: "No dessert",
-    dishes: [
-      "Sticky Toffee Pudding with Custard",
-      "Bailey’s Affogato",
-      "Strawberry Pavlova",
-      "Chocolate Fudge Cake",
-      "Mixed Ice Cream Sundae",
-      "Pear & Toffee Crumble",
-    ],
-  },
-];
+// Adults order from the set menu: one price for 2 courses, another for 3.
+const SET_PRICES = { 2: 22.95, 3: 25.95 };
+
+// Children's dishes are priced individually, so each one carries its own price.
+const MENUS = {
+  adult: [
+    {
+      id: "starter",
+      title: "Starter",
+      skip: "No starter",
+      dishes: [
+        { name: "Soup of the Day" },
+        { name: "Lentil Soup (Vegetarian)" },
+        { name: "Haggis & Black Pudding Bon Bons" },
+        { name: "Salt & Chilli Chicken" },
+        { name: "Garlic Chilli King Prawns with Garlic Bread Bruschetta" },
+      ],
+    },
+    {
+      id: "main",
+      title: "Main Course",
+      dishes: [
+        { name: "Beer Battered Haddock with Homemade Chips & Peas" },
+        { name: "Haggis, Neeps, Tatties with Pepper Cream Sauce" },
+        { name: "Chicken Enchiladas" },
+        { name: "Chefs Lasagne served with Fries & Salad" },
+        { name: "Pad Burger with Smoked Bacon & Cheese" },
+        { name: "Cajun Chicken Pasta" },
+        { name: "Vegetarian Stroganoff with Wild Rice" },
+      ],
+    },
+    {
+      id: "dessert",
+      title: "Dessert",
+      skip: "No dessert",
+      dishes: [
+        { name: "Sticky Toffee Pudding with Custard" },
+        { name: "Bailey’s Affogato" },
+        { name: "Strawberry Pavlova" },
+        { name: "Chocolate Fudge Cake" },
+        { name: "Mixed Ice Cream Sundae" },
+        { name: "Pear & Toffee Crumble" },
+      ],
+    },
+  ],
+  child: [
+    {
+      id: "starter",
+      title: "Starter",
+      skip: "No starter",
+      dishes: [
+        { name: "Cheesy Garlic Bread", price: 3.5 },
+        { name: "Soup", price: 3.5 },
+        { name: "Potato Skins with Cheese", price: 3.95 },
+        { name: "Cheesy Nachos", price: 3.5 },
+      ],
+    },
+    {
+      id: "main",
+      title: "Main Course",
+      skip: "No main course",
+      dishes: [
+        { name: "Chicken Goujons", price: 5.95 },
+        { name: "Fish Goujons", price: 5.95 },
+        { name: "Macaroni", price: 5.95 },
+        { name: "Pizza", price: 7 },
+        { name: "Steak Pie", price: 7.5 },
+      ],
+    },
+    {
+      id: "dessert",
+      title: "Dessert",
+      skip: "No dessert",
+      dishes: [
+        { name: "Ice Cream Sundae", price: 4.95 },
+        { name: "Sticky Toffee Pudding", price: 4.95 },
+        { name: "Chocolate Fudge Cake", price: 4.95 },
+      ],
+    },
+  ],
+};
+
+const COURSE_IDS = ["starter", "main", "dessert"];
 
 const gbp = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 const $ = (id) => document.getElementById(id);
@@ -63,51 +105,68 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+function currentMenu() {
+  return new FormData(form).get("menu") === "child" ? "child" : "adult";
+}
+
 function renderCourses() {
-  for (const course of COURSES) {
-    const options = course.skip ? [...course.dishes, ""] : course.dishes;
+  const groups = MENUS[currentMenu()].map((course) => {
     const fieldset = el(
       "fieldset",
       { class: "card", id: `${course.id}-group`, "aria-describedby": `${course.id}-error` },
       el("legend", { text: course.title })
     );
+    const options = course.skip ? [...course.dishes, null] : course.dishes;
     for (const dish of options) {
-      const input = el("input", { type: "radio", name: course.id, value: dish });
+      const input = el("input", { type: "radio", name: course.id, value: dish ? dish.name : "" });
       const label = el(
         "label",
         { class: dish ? "option" : "option none" },
         input,
-        el("span", { text: dish || course.skip })
+        el("span", { class: "dish", text: dish ? dish.name : course.skip })
       );
+      if (dish && dish.price) label.append(el("span", { class: "price", text: gbp.format(dish.price) }));
       fieldset.append(label);
     }
     fieldset.append(el("p", { class: "error", id: `${course.id}-error`, hidden: "" }));
-    $("courses").append(fieldset);
-  }
+    return fieldset;
+  });
+  $("courses").replaceChildren(...groups);
 }
 
 function readOrder() {
   const data = new FormData(form);
   const order = {
+    menu: currentMenu(),
     name: (data.get("name") || "").trim(),
     starter: data.get("starter") || "",
     main: data.get("main") || "",
     dessert: data.get("dessert") || "",
     notes: (data.get("notes") || "").trim(),
   };
-  order.courses = [order.starter, order.main, order.dessert].filter(Boolean).length;
-  order.cost = PRICES[order.courses] ?? null;
+  order.courses = COURSE_IDS.filter((id) => order[id]).length;
+  if (order.menu === "child") {
+    const prices = MENUS.child.map((course) => {
+      const dish = course.dishes.find((d) => d.name === order[course.id]);
+      return dish ? dish.price : 0;
+    });
+    order.cost = order.courses ? Math.round(prices.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+  } else {
+    order.cost = order.main ? SET_PRICES[order.courses] ?? null : null;
+  }
   return order;
 }
 
 function updateTotal() {
   const order = readOrder();
   let label;
-  if (!order.main) label = "Pick a main course";
+  if (order.menu === "child") {
+    label = order.courses ? `Children’s menu, ${order.courses} ${order.courses === 1 ? "dish" : "dishes"}` : "Pick at least 1 dish";
+  } else if (!order.main) label = "Pick a main course";
   else if (order.courses < 2) label = "Add a starter or a dessert";
   else label = `${order.courses} courses`;
   $("total-label").textContent = label;
-  $("total-price").textContent = order.main && order.cost ? gbp.format(order.cost) : "";
+  $("total-price").textContent = order.cost ? gbp.format(order.cost) : "";
 }
 
 function setError(id, message) {
@@ -117,15 +176,22 @@ function setError(id, message) {
   if (id === "name") $("name").setAttribute("aria-invalid", message ? "true" : "false");
 }
 
-function validate(order) {
+function findErrors(order) {
   const errors = {};
-  if (!order.name) errors.name = "Enter your name so the organiser knows whose order this is.";
-  if (!order.main) {
+  if (!order.name) errors.name = "Enter a name so the organiser knows whose order this is.";
+  if (order.menu === "child") {
+    if (!order.courses) errors.main = "Choose at least 1 dish from the children’s menu.";
+  } else if (!order.main) {
     errors.main = "Choose a main course.";
   } else if (order.courses < 2) {
     errors.dessert = "The set menu is 2 or 3 courses. Add a starter or a dessert.";
   }
-  for (const id of ["name", "starter", "main", "dessert"]) setError(id, errors[id]);
+  return errors;
+}
+
+function validate(order) {
+  const errors = findErrors(order);
+  for (const id of ["name", ...COURSE_IDS]) setError(id, errors[id]);
 
   const first = ["name", "main", "dessert"].find((id) => errors[id]);
   if (first) {
@@ -174,13 +240,14 @@ function celebrate() {
 }
 
 function showDone(order) {
-  $("done-intro").textContent = `Thanks, ${order.name}. The organiser has your order:`;
+  $("done-intro").textContent = `Thanks. The organiser has this order for ${order.name}:`;
+  const basis = order.menu === "child" ? "children’s menu" : `${order.courses} courses`;
   const rows = [
     ["Starter", order.starter || "None"],
-    ["Main course", order.main],
+    ["Main course", order.main || "None"],
     ["Dessert", order.dessert || "None"],
     ["Allergies or dietary needs", order.notes || "None given"],
-    ["Cost", `${gbp.format(order.cost)} (${order.courses} courses)`],
+    ["Cost", `${gbp.format(order.cost)} (${basis})`],
   ];
   $("done-summary").replaceChildren(
     ...rows.map(([term, value]) => el("div", {}, el("dt", { text: term }), el("dd", { text: value })))
@@ -192,13 +259,17 @@ function showDone(order) {
   $("done").scrollIntoView({ block: "start" });
 }
 
+form.addEventListener("change", (event) => {
+  if (event.target.name !== "menu") return;
+  renderCourses();
+  updateTotal();
+});
+
 form.addEventListener("input", () => {
   dirty = true;
   updateTotal();
-  const order = readOrder();
-  if (order.name) setError("name", "");
-  if (order.main) setError("main", "");
-  if (order.courses >= 2) setError("dessert", "");
+  const errors = findErrors(readOrder());
+  for (const id of ["name", ...COURSE_IDS]) if (!errors[id]) setError(id, "");
 });
 
 form.addEventListener("submit", async (event) => {
@@ -233,6 +304,7 @@ form.addEventListener("submit", async (event) => {
 
 $("another").addEventListener("click", () => {
   form.reset();
+  renderCourses();
   updateTotal();
   $("done").hidden = true;
   form.hidden = false;
@@ -245,7 +317,7 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 renderCourses();
-$("price-2").textContent = gbp.format(PRICES[2]);
-$("price-3").textContent = gbp.format(PRICES[3]);
+$("price-2").textContent = gbp.format(SET_PRICES[2]);
+$("price-3").textContent = gbp.format(SET_PRICES[3]);
 $("closed").hidden = Boolean(endpoint);
 updateTotal();

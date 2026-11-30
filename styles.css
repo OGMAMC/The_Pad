@@ -186,6 +186,12 @@ textarea { resize: vertical; }
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 .option.none { color: var(--muted); }
+.option .dish { flex: 1; min-width: 0; }
+.option .dish strong, .option .dish small { display: block; }
+.option .dish small { color: var(--muted); font-size: 0.88rem; }
+.option .price { flex: none; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.menus { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.menus .option { margin-top: 0; }
 .option input {
   flex: none;
   width: 1.25rem;
@@ -286,6 +292,7 @@ footer {
 }
 
 @media (max-width: 26rem) {
+  .menus { grid-template-columns: 1fr; }
   .summary div { grid-template-columns: 1fr; gap: 0.1rem; }
 }
 

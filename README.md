@@ -1,6 +1,6 @@
 # Carol's 60th birthday menu
 
-A one-page site where each guest picks a starter, main course and dessert from The Pad's Early Evening Menu, sees what their meal costs (2 courses £22.95, 3 courses £25.95), and sends the order. Each order becomes a row in a Google Sheet. To set it up, connect the site to the sheet, then publish it on GitHub Pages.
+A one-page site where each guest picks a starter, main course and dessert, sees what their meal costs, and sends the order. Adults choose from The Pad's Early Evening Menu (2 courses £22.95, 3 courses £25.95). Children choose from the children's menu, where each dish has its own price. Each order becomes a row in a Google Sheet. To set it up, connect the site to the sheet, then publish it on GitHub Pages.
 
 - Site: `index.html`, `styles.css`, `app.js`, `config.js`, `confetti.svg`
 - Sheet: [The Pad – 60th Birthday Food Orders](https://docs.google.com/spreadsheets/d/1QuBaW-t_nJAvMvjpURMTGV398dBgD_oD7e9ogk9o1cs/edit)
@@ -33,9 +33,9 @@ GitHub Pages on a private repository needs a paid GitHub plan. On a free account
 
 ## What lands in the sheet
 
-The first tab gets one row per order: time submitted, name, starter, main course, dessert, number of courses, cost, and allergies or notes. The script checks every order against the menu and works out the cost itself, so the figures don't depend on the guest's browser.
+The first tab gets one row per order: time submitted, name, starter, main course, dessert, number of courses, cost, allergies or notes, and which menu (Adult or Children). Children's dishes start with "Child: " so the restaurant can tell them from the adult dishes of the same name. The script checks every order against the menu and works out the cost itself, so the figures don't depend on the guest's browser.
 
-The first order also creates a **Totals** tab with a count for each dish, the number of people and the total cost, followed by a list of everyone who entered allergies or notes. The Totals tab is the pre-order to give the restaurant.
+The first order also creates a **Totals** tab with a count for each adult and children's dish, the number of adults and children, and the total cost, followed by a list of everyone who entered allergies or notes. The Totals tab is the pre-order to give the restaurant.
 
 A guest who changes their mind sends a second order, which adds a second row. Delete the row you don't want.
 

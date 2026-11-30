@@ -1,9 +1,10 @@
 // Receives orders from the website and adds each one as a row in this spreadsheet.
-// Setup steps are in README.md. The menu and prices are repeated in app.js: change both together.
+// Setup steps are in README.md. The menus and prices are repeated in app.js: change both together.
 
-var PRICES = { 2: 22.95, 3: 25.95 };
+// Adults order from the set menu: one price for 2 courses, another for 3.
+var SET_PRICES = { 2: 22.95, 3: 25.95 };
 
-var MENU = {
+var ADULT_MENU = {
   starter: [
     'Soup of the Day',
     'Lentil Soup (Vegetarian)',
@@ -30,7 +31,34 @@ var MENU = {
   ]
 };
 
-var HEADERS = ['Submitted', 'Name', 'Starter', 'Main Course', 'Dessert', 'Courses', 'Cost (£)', 'Allergies / Notes'];
+// Children's dishes are priced individually: dish name → price.
+var CHILD_MENU = {
+  starter: {
+    'Cheesy Garlic Bread': 3.5,
+    'Soup': 3.5,
+    'Potato Skins with Cheese': 3.95,
+    'Cheesy Nachos': 3.5
+  },
+  main: {
+    'Chicken Goujons': 5.95,
+    'Fish Goujons': 5.95,
+    'Macaroni': 5.95,
+    'Pizza': 7,
+    'Steak Pie': 7.5
+  },
+  dessert: {
+    'Ice Cream Sundae': 4.95,
+    'Sticky Toffee Pudding': 4.95,
+    'Chocolate Fudge Cake': 4.95
+  }
+};
+
+// Children's dishes are written to the sheet with this prefix, so the restaurant can tell
+// a child's Chocolate Fudge Cake from an adult's.
+var CHILD_PREFIX = 'Child: ';
+
+var COURSES = ['starter', 'main', 'dessert'];
+var HEADERS = ['Submitted', 'Name', 'Starter', 'Main Course', 'Dessert', 'Courses', 'Cost (£)', 'Allergies / Notes', 'Menu'];
 var TOTALS_SHEET = 'Totals';
 
 function doPost(e) {
@@ -43,8 +71,11 @@ function doPost(e) {
     if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS);
     sheet.appendRow([
       new Date(), order.name, order.starter, order.main, order.dessert,
-      order.courses, order.cost, order.notes
+      order.courses, order.cost, order.notes, order.menu
     ]);
+    // Sheets created before the children's menu have no Menu heading yet.
+    var menuHeading = sheet.getRange(1, HEADERS.length);
+    if (!menuHeading.getValue()) menuHeading.setValue('Menu');
     ensureTotals_(book, sheet);
     return json_({ ok: true, courses: order.courses, cost: order.cost });
   } catch (err) {
@@ -61,24 +92,42 @@ function doGet() {
 function parseOrder_(data) {
   var name = clean_(data.name, 80);
   if (!name) throw new Error('A name is required.');
+  var notes = clean_(data.notes, 500);
+  return data.menu === 'child' ? childOrder_(data, name, notes) : adultOrder_(data, name, notes);
+}
 
-  var starter = dish_('starter', data.starter, true);
-  var main = dish_('main', data.main, false);
-  var dessert = dish_('dessert', data.dessert, true);
-  var courses = [starter, main, dessert].filter(String).length;
+function adultOrder_(data, name, notes) {
+  var picks = COURSES.map(function (course) {
+    var value = String(data[course] || '');
+    if (!value && course !== 'main') return '';
+    if (ADULT_MENU[course].indexOf(value) === -1) throw new Error('Unknown ' + course + ' choice.');
+    return value;
+  });
+  var courses = picks.filter(String).length;
   if (courses < 2) throw new Error('Choose a main course with a starter, a dessert or both.');
-
   return {
-    name: name, starter: starter, main: main, dessert: dessert,
-    courses: courses, cost: PRICES[courses], notes: clean_(data.notes, 500)
+    name: name, starter: picks[0], main: picks[1], dessert: picks[2],
+    courses: courses, cost: SET_PRICES[courses], notes: notes, menu: 'Adult'
   };
 }
 
-function dish_(course, value, optional) {
-  value = String(value || '');
-  if (!value && optional) return '';
-  if (MENU[course].indexOf(value) === -1) throw new Error('Unknown ' + course + ' choice.');
-  return value;
+function childOrder_(data, name, notes) {
+  var pence = 0;
+  var picks = COURSES.map(function (course) {
+    var value = String(data[course] || '');
+    if (!value) return '';
+    if (!Object.prototype.hasOwnProperty.call(CHILD_MENU[course], value)) {
+      throw new Error('Unknown children’s ' + course + ' choice.');
+    }
+    pence += Math.round(CHILD_MENU[course][value] * 100);
+    return CHILD_PREFIX + value;
+  });
+  var courses = picks.filter(String).length;
+  if (!courses) throw new Error('Choose at least one dish from the children’s menu.');
+  return {
+    name: name, starter: picks[0], main: picks[1], dessert: picks[2],
+    courses: courses, cost: pence / 100, notes: notes, menu: 'Children'
+  };
 }
 
 // Trims free text and stops it being read as a spreadsheet formula.
@@ -92,20 +141,34 @@ function ensureTotals_(book, orders) {
   if (book.getSheetByName(TOTALS_SHEET)) return;
   var totals = book.insertSheet(TOTALS_SHEET);
   var source = "'" + orders.getName().replace(/'/g, "''") + "'!";
-  var rows = [['Dish', 'Orders']];
   var columns = { starter: 'C', main: 'D', dessert: 'E' };
   var titles = { starter: 'STARTERS', main: 'MAIN COURSES', dessert: 'DESSERTS' };
-  ['starter', 'main', 'dessert'].forEach(function (course) {
+  var rows = [['Dish', 'Orders']];
+
+  function countRow(course, label, value) {
+    var range = source + columns[course] + '2:' + columns[course];
+    rows.push([label, '=COUNTIF(' + range + ',"' + value.replace(/"/g, '""') + '")']);
+  }
+
+  COURSES.forEach(function (course) {
     rows.push([titles[course], '']);
-    MENU[course].forEach(function (dish) {
-      var range = source + columns[course] + '2:' + columns[course];
-      rows.push([dish, '=COUNTIF(' + range + ',"' + dish.replace(/"/g, '""') + '")']);
+    ADULT_MENU[course].forEach(function (dish) { countRow(course, dish, dish); });
+    rows.push(['', '']);
+  });
+  COURSES.forEach(function (course) {
+    rows.push(['CHILDREN’S ' + titles[course], '']);
+    Object.keys(CHILD_MENU[course]).forEach(function (dish) {
+      countRow(course, dish + ' (' + CHILD_MENU[course][dish].toFixed(2) + ')', CHILD_PREFIX + dish);
     });
     rows.push(['', '']);
   });
+
+  var menu = source + 'I2:I';
+  var courses = source + 'F2:F';
   rows.push(['People ordered', '=COUNTA(' + source + 'B2:B)']);
-  rows.push(['2 courses', '=COUNTIF(' + source + 'F2:F,2)']);
-  rows.push(['3 courses', '=COUNTIF(' + source + 'F2:F,3)']);
+  rows.push(['Adults, 2 courses', '=COUNTIFS(' + courses + ',2,' + menu + ',"<>Children")']);
+  rows.push(['Adults, 3 courses', '=COUNTIFS(' + courses + ',3,' + menu + ',"<>Children")']);
+  rows.push(['Children', '=COUNTIF(' + menu + ',"Children")']);
   rows.push(['Total cost (£)', '=SUM(' + source + 'G2:G)']);
   rows.push(['', '']);
   rows.push(['ALLERGIES / NOTES', '']);

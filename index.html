@@ -38,10 +38,10 @@
       <p class="sixty" aria-hidden="true">60</p>
       <h1>Carol’s 60th Birthday Menu</h1>
       <p class="date">Friday 18&nbsp;December</p>
-      <p class="lede">The restaurant needs everyone’s food order before the night. Pick a main course plus a starter, a dessert or both, then send your order.</p>
+      <p class="lede">The restaurant needs everyone’s food order before the night. Pick a main course plus a starter, a dessert or both, then send your order. Children have their own menu.</p>
       <dl class="prices">
-        <div><dt>2 courses</dt><dd id="price-2"></dd></div>
-        <div><dt>3 courses</dt><dd id="price-3"></dd></div>
+        <div><dt>Adults, 2 courses</dt><dd id="price-2"></dd></div>
+        <div><dt>Adults, 3 courses</dt><dd id="price-3"></dd></div>
       </dl>
     </div>
   </header>
@@ -51,12 +51,26 @@
 
     <form id="form" novalidate autocomplete="off">
       <section class="card">
-        <label class="field-label" for="name">Your Name</label>
-        <p class="hint" id="name-hint">One order per person. Use the name the organiser knows you by.</p>
+        <label class="field-label" for="name">Name</label>
+        <p class="hint" id="name-hint">One order per person. For a child, enter the child’s name.</p>
         <input id="name" name="name" type="text" maxlength="80" required
                autocomplete="name" aria-describedby="name-hint name-error">
         <p class="error" id="name-error" hidden></p>
       </section>
+
+      <fieldset class="card">
+        <legend>Which Menu?</legend>
+        <div class="menus">
+          <label class="option">
+            <input type="radio" name="menu" value="adult" checked>
+            <span class="dish"><strong>Adult</strong><small>Set menu, 2 or 3 courses</small></span>
+          </label>
+          <label class="option">
+            <input type="radio" name="menu" value="child">
+            <span class="dish"><strong>Child</strong><small>Children’s menu, priced per dish</small></span>
+          </label>
+        </div>
+      </fieldset>
 
       <div id="courses"></div>
 
