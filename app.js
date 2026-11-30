@@ -16,7 +16,8 @@ const MENUS = {
         { name: "Lentil Soup (Vegetarian)" },
         { name: "Haggis & Black Pudding Bon Bons" },
         { name: "Salt & Chilli Chicken" },
-        { name: "Garlic Chilli King Prawns with Garlic Bread Bruschetta" },
+        { name: "Garlic Chilli King Prawns with Garlic Bread" },
+        { name: "Bruschetta" },
       ],
     },
     {

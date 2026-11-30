@@ -10,7 +10,8 @@ var ADULT_MENU = {
     'Lentil Soup (Vegetarian)',
     'Haggis & Black Pudding Bon Bons',
     'Salt & Chilli Chicken',
-    'Garlic Chilli King Prawns with Garlic Bread Bruschetta'
+    'Garlic Chilli King Prawns with Garlic Bread',
+    'Bruschetta'
   ],
   main: [
     'Beer Battered Haddock with Homemade Chips & Peas',
