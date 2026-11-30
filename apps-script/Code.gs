@@ -24,7 +24,7 @@ var ADULT_MENU = {
   ],
   dessert: [
     'Sticky Toffee Pudding with Custard',
-    "Bailey’s Affogato",
+    "Bailey\u2019s Affogato",
     'Strawberry Pavlova',
     'Chocolate Fudge Cake',
     'Mixed Ice Cream Sundae',
@@ -32,7 +32,7 @@ var ADULT_MENU = {
   ]
 };
 
-// Children's dishes are priced individually: dish name → price.
+// Children's dishes are priced individually: dish name, then price.
 var CHILD_MENU = {
   starter: {
     'Cheesy Garlic Bread': 3.5,
@@ -59,7 +59,7 @@ var CHILD_MENU = {
 var CHILD_PREFIX = 'Child: ';
 
 var COURSES = ['starter', 'main', 'dessert'];
-var HEADERS = ['Submitted', 'Name', 'Starter', 'Main Course', 'Dessert', 'Courses', 'Cost (£)', 'Allergies / Notes', 'Menu'];
+var HEADERS = ['Submitted', 'Name', 'Starter', 'Main Course', 'Dessert', 'Courses', 'Cost (\u00a3)', 'Allergies / Notes', 'Menu'];
 var TOTALS_SHEET = 'Totals';
 
 function doPost(e) {
@@ -118,13 +118,13 @@ function childOrder_(data, name, notes) {
     var value = String(data[course] || '');
     if (!value) return '';
     if (!Object.prototype.hasOwnProperty.call(CHILD_MENU[course], value)) {
-      throw new Error('Unknown children’s ' + course + ' choice.');
+      throw new Error('Unknown child menu ' + course + ' choice.');
     }
     pence += Math.round(CHILD_MENU[course][value] * 100);
     return CHILD_PREFIX + value;
   });
   var courses = picks.filter(String).length;
-  if (!courses) throw new Error('Choose at least one dish from the children’s menu.');
+  if (!courses) throw new Error('Choose at least one dish from the child menu.');
   return {
     name: name, starter: picks[0], main: picks[1], dessert: picks[2],
     courses: courses, cost: pence / 100, notes: notes, menu: 'Children'
@@ -157,7 +157,7 @@ function ensureTotals_(book, orders) {
     rows.push(['', '']);
   });
   COURSES.forEach(function (course) {
-    rows.push(['CHILDREN’S ' + titles[course], '']);
+    rows.push(['CHILD MENU ' + titles[course], '']);
     Object.keys(CHILD_MENU[course]).forEach(function (dish) {
       countRow(course, dish + ' (' + CHILD_MENU[course][dish].toFixed(2) + ')', CHILD_PREFIX + dish);
     });
@@ -170,7 +170,7 @@ function ensureTotals_(book, orders) {
   rows.push(['Adults, 2 courses', '=COUNTIFS(' + courses + ',2,' + menu + ',"<>Children")']);
   rows.push(['Adults, 3 courses', '=COUNTIFS(' + courses + ',3,' + menu + ',"<>Children")']);
   rows.push(['Children', '=COUNTIF(' + menu + ',"Children")']);
-  rows.push(['Total cost (£)', '=SUM(' + source + 'G2:G)']);
+  rows.push(['Total cost (\u00a3)', '=SUM(' + source + 'G2:G)']);
   rows.push(['', '']);
   rows.push(['ALLERGIES / NOTES', '']);
   var hasNote = source + 'H2:H<>""';
