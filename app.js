@@ -9,6 +9,7 @@ const COURSES = [
     skip: "No starter",
     dishes: [
       "Soup of the Day",
+      "Lentil Soup (Vegetarian)",
       "Haggis & Black Pudding Bon Bons",
       "Salt & Chilli Chicken",
       "Garlic Chilli King Prawns with Garlic Bread Bruschetta",
@@ -24,6 +25,7 @@ const COURSES = [
       "Chefs Lasagne served with Fries & Salad",
       "Pad Burger with Smoked Bacon & Cheese",
       "Cajun Chicken Pasta",
+      "Vegetarian Stroganoff with Wild Rice",
     ],
   },
   {

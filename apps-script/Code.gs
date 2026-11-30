@@ -6,6 +6,7 @@ var PRICES = { 2: 22.95, 3: 25.95 };
 var MENU = {
   starter: [
     'Soup of the Day',
+    'Lentil Soup (Vegetarian)',
     'Haggis & Black Pudding Bon Bons',
     'Salt & Chilli Chicken',
     'Garlic Chilli King Prawns with Garlic Bread Bruschetta'
@@ -16,7 +17,8 @@ var MENU = {
     'Chicken Enchiladas',
     'Chefs Lasagne served with Fries & Salad',
     'Pad Burger with Smoked Bacon & Cheese',
-    'Cajun Chicken Pasta'
+    'Cajun Chicken Pasta',
+    'Vegetarian Stroganoff with Wild Rice'
   ],
   dessert: [
     'Sticky Toffee Pudding with Custard',
